@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vera's 3G Abacus 🐾</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;800&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --accent:#FF8FAB; --warm-tan:#E8C99A; --caramel:#C8954A;
+  --bead-red:#E8344A; --bead-red-hi:#FF7A88;
+  --bead-green:#25B865; --bead-green-hi:#55E090;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{
+  background:linear-gradient(160deg,#2A1808 0%,#3E2410 50%,#2A1808 100%);
+  font-family:'Nunito',sans-serif; user-select:none;
+  display:flex; flex-direction:column;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:repeating-linear-gradient(87deg,transparent,transparent 5px,rgba(255,190,70,0.015) 5px,rgba(255,190,70,0.015) 10px);
+}
+
+/* HEADER */
+.header{
+  flex-shrink:0;
+  background:linear-gradient(135deg,#5C3318,#8B5E3C,#5C3318);
+  border-bottom:3px solid #2A1205;
+  box-shadow:0 4px 16px rgba(0,0,0,0.5);
+  padding:10px 16px 8px; text-align:center; position:relative; z-index:10;
+}
+.header-top{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:1px;}
+.dog-mini{width:38px;height:38px;animation:bob 3s ease-in-out infinite;flex-shrink:0;}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+h1{font-family:'Baloo 2',cursive;font-weight:800;font-size:1.4rem;color:#FFE4B5;line-height:1;}
+h1 span{color:var(--accent);}
+.subtitle{font-size:0.68rem;color:var(--warm-tan);font-weight:700;letter-spacing:0.4px;}
+
+/* TOOLBAR */
+.toolbar{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;
+  padding:6px 14px;
+  background:rgba(0,0,0,0.3);
+  border-bottom:1px solid rgba(255,200,100,0.1);
+  position:relative;z-index:10;
+}
+.legend{display:flex;gap:10px;align-items:center;}
+.legend-item{display:flex;align-items:center;gap:4px;}
+.leg-dot{width:11px;height:11px;border-radius:50%;}
+.leg-dot.w{background:radial-gradient(circle at 35% 30%,#FFF5E8,#DDBB8A);border:1.5px solid rgba(180,130,60,0.5);}
+.leg-dot.r{background:var(--bead-red);}
+.leg-dot.g{background:var(--bead-green);}
+.leg-txt{font-size:0.65rem;color:var(--warm-tan);font-weight:700;}
+.reset-btn{
+  background:rgba(255,255,255,0.07);border:1.5px solid rgba(255,200,100,0.3);
+  border-radius:50px;padding:5px 15px;
+  font-family:'Baloo 2',cursive;font-weight:700;font-size:0.78rem;
+  color:var(--warm-tan);cursor:pointer;transition:all 0.18s;
+}
+.reset-btn:active{background:rgba(255,200,100,0.15);transform:scale(0.95);}
+
+/* ABACUS SCROLL */
+.scroll-wrap{
+  flex:1; overflow-x:auto; overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  display:flex; align-items:center; justify-content:center;
+  padding:10px 8px;
+  position:relative;z-index:1;
+}
+
+/* FRAME */
+.frame{
+  display:flex;flex-direction:column;align-items:stretch;
+  background:linear-gradient(180deg,#7A4820 0%,#9E6438 10%,#9E6438 90%,#7A4820 100%);
+  border-radius:16px;
+  border:3px solid #3A1F0A;
+  padding:8px 7px;
+  box-shadow:0 10px 40px rgba(0,0,0,0.65),inset 0 1px 0 rgba(255,200,120,0.3),inset 0 -2px 0 rgba(0,0,0,0.25);
+  flex-shrink:0;
+}
+
+/* Rails */
+.rail{
+  height:11px;border-radius:6px;margin:0 3px;
+  background:linear-gradient(180deg,#311608,#7B4020,#9B6030,#5A2E10);
+  box-shadow:0 3px 6px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,200,100,0.18);
+  flex-shrink:0;
+}
+.rail.div{
+  height:9px;margin:0 3px;
+  background:linear-gradient(180deg,#200E04,#5A2E10,#200E04);
+}
+
+/* RECKONING BAR (centre beam) */
+.rec-bar{
+  height:8px;border-radius:4px;margin:0 3px;
+  background:linear-gradient(180deg,#1A0A02,#6B3A16,#8B5020,#6B3A16,#1A0A02);
+  box-shadow:0 2px 8px rgba(0,0,0,0.6),0 0 12px rgba(255,150,50,0.1),inset 0 1px 0 rgba(255,200,100,0.25);
+  flex-shrink:0;
+  position:relative;z-index:5;
+}
+
+/* Column rows */
+.col-row{display:flex;gap:4px;padding:0 1px;flex-shrink:0;}
+
+/* Each column = a canvas-like div with absolutely positioned beads */
+.col{
+  position:relative;flex-shrink:0;
+  cursor:ns-resize;
+  touch-action:none;
+}
+/* Rod */
+.col::before{
+  content:'';position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);
+  width:5px;border-radius:3px;
+  background:linear-gradient(180deg,#200E04,#8B5020,#C07030,#8B5020,#200E04);
+  box-shadow:1px 0 4px rgba(0,0,0,0.3);
+  z-index:0;
+}
+
+/* Bead (absolutely positioned inside .col) */
+.bead{
+  position:absolute;left:50%;transform:translateX(-50%);
+  border-radius:50%;
+  z-index:2;
+  will-change:top;
+  pointer-events:none; /* column handles events */
+}
+.bead.fluffy{background:none;}
+.bead.red{
+  background:radial-gradient(circle at 32% 28%,var(--bead-red-hi),var(--bead-red) 60%,#8B1020);
+  box-shadow:0 2px 7px rgba(200,30,50,0.55),inset 0 1px 2px rgba(255,255,255,0.3);
+}
+.bead.red.active{box-shadow:0 0 14px rgba(255,80,100,0.7),0 2px 7px rgba(200,30,50,0.5);}
+.bead.green{
+  background:radial-gradient(circle at 32% 28%,var(--bead-green-hi),var(--bead-green) 60%,#0A6030);
+  box-shadow:0 2px 7px rgba(20,150,70,0.55),inset 0 1px 2px rgba(255,255,255,0.3);
+}
+.bead.green.active{box-shadow:0 0 14px rgba(60,220,120,0.7),0 2px 7px rgba(20,150,70,0.5);}
+
+/* place label */
+.place-lbl{
+  text-align:center;font-family:'Baloo 2',cursive;font-weight:700;font-size:0.52rem;
+  color:rgba(255,210,140,0.38);margin-top:3px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <svg class="dog-mini" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="50" cy="92" rx="28" ry="5" fill="rgba(124,79,46,0.15)"/>
+      <ellipse cx="50" cy="62" rx="26" ry="22" fill="#E8C99A"/>
+      <ellipse cx="37" cy="74" rx="7" ry="5" fill="#D4A96A"/><ellipse cx="63" cy="74" rx="7" ry="5" fill="#D4A96A"/>
+      <ellipse cx="37" cy="80" rx="7" ry="4" fill="#C8954A"/><ellipse cx="63" cy="80" rx="7" ry="4" fill="#C8954A"/>
+      <ellipse cx="50" cy="47" rx="22" ry="20" fill="#E8C99A"/>
+      <ellipse cx="32" cy="42" rx="10" ry="7" fill="#EDD5A8" opacity="0.8"/><ellipse cx="68" cy="42" rx="10" ry="7" fill="#EDD5A8" opacity="0.8"/>
+      <path d="M34 38 Q24 28 22 42 Q21 54 33 55 Q37 44 34 38Z" fill="#C8954A"/>
+      <path d="M34 38 Q25 32 25 44 Q25 53 34 53 Q36 44 34 38Z" fill="#D4A96A"/>
+      <path d="M66 38 Q76 28 78 42 Q79 54 67 55 Q63 44 66 38Z" fill="#C8954A"/>
+      <path d="M66 38 Q75 32 75 44 Q75 53 66 53 Q64 44 66 38Z" fill="#D4A96A"/>
+      <circle cx="43" cy="44" r="5" fill="#3D2009"/><circle cx="57" cy="44" r="5" fill="#3D2009"/>
+      <circle cx="44" cy="42" r="1.8" fill="white"/><circle cx="58" cy="42" r="1.8" fill="white"/>
+      <ellipse cx="50" cy="51" rx="5" ry="3" fill="#7B4F2E"/>
+      <path d="M46 56 Q50 59 54 56" stroke="#7B4F2E" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <rect x="40" y="57" width="20" height="5" rx="2.5" fill="#FF8FAB"/>
+      <circle cx="50" cy="60" r="2.5" fill="#FFD700"/>
+      <ellipse cx="50" cy="35" rx="8" ry="6" fill="#EDD5A8"/>
+    </svg>
+    <h1>Vera's <span>Abacus</span> 🐾</h1>
+  </div>
+  <div class="subtitle">Swipe up ↑ or down ↓ on each column to slide Fluffy!</div>
+</div>
+
+<div class="toolbar">
+  <button class="reset-btn" onclick="resetAll()">🔄 Reset</button>
+</div>
+
+<div class="scroll-wrap">
+  <div class="frame" id="frame"></div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════
+   3G ABACUS — single unified upper zone per column
+   
+   Upper zone: 9 beads in ONE continuous column
+     beads[0..3]  = top 4 white  → rest AT TOP,    slide DOWN
+     beads[4]     = red          → rests above mid, slides DOWN
+     beads[5..8]  = bot 4 white  → rest AT BOTTOM,  slide UP
+   
+   All 9 share one coordinate space so red can physically
+   touch the bottom whites with no invisible barrier.
+   
+   Lower zone: green bead slides up/down independently.
+═══════════════════════════════════════════════════════ */
+
+const NC  = 13;
+const BD  = 34;    // bead diameter px
+const GAP = 3;     // gap between stacked beads
+const S   = BD+GAP;
+
+// Upper zone: space at top + 9 beads stacked + space at bottom
+const SPACE_TOP = 30;
+const SPACE_BOT = 30;
+const UPPER_H   = SPACE_TOP + 9*S + SPACE_BOT;
+
+// Rest positions (y = top edge of bead in upper zone):
+// Top 4 whites (0-3): stacked at top of zone
+//   restY[i] = SPACE_TOP/2 + i*S   (leave a little room above)
+// Red (4): sits just below top whites
+//   restY[4] = SPACE_TOP/2 + 4*S
+// Bot 4 whites (5-8): stacked at bottom of zone
+//   restY[i] = UPPER_H - BD - (8-i)*S
+
+function restY(i) {
+  if (i <= 4) return Math.round(SPACE_TOP/2) + i*S;
+  else        return UPPER_H - BD - (8-i)*S;
+}
+
+// Min/max each bead can reach (constrained by neighbours + zone edges)
+// minY[i]: bead can't go above bead i-1
+// maxY[i]: bead can't go below bead i+1
+// Zone hard limits: 0 .. UPPER_H-BD
+function hardMin(i) { return i*S; }          // must leave room for beads above it
+function hardMax(i) { return UPPER_H - BD - (8-i)*S; } // must leave room for beads below
+
+// Lower zone
+const GREEN_SPACE = 30;
+const LOWER_H = BD + GREEN_SPACE;
+
+// ── State ──────────────────────────────────────────────
+function initState() {
+  return {
+    y: Array.from({length:9}, (_,i) => restY(i)),
+    greenY: LOWER_H - BD
+  };
+}
+const state = Array.from({length:NC}, initState);
+
+// DOM bead elements
+const beadEls = Array.from({length:NC}, () => ({ upper:[], green:null }));
+
+/* ─── Fluffy SVG ─────────────────────────────────────── */
+function fluffySVG() {
+  return `<svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" width="${BD}" height="${BD}" style="display:block;pointer-events:none">
+  <ellipse cx="40" cy="75" rx="19" ry="4" fill="rgba(90,50,15,0.2)"/>
+  <ellipse cx="40" cy="53" rx="20" ry="16" fill="#E8C99A"/>
+  <ellipse cx="28" cy="62" rx="6" ry="4" fill="#D4A96A"/>
+  <ellipse cx="52" cy="62" rx="6" ry="4" fill="#D4A96A"/>
+  <ellipse cx="28" cy="67" rx="6" ry="3.5" fill="#C8954A"/>
+  <ellipse cx="52" cy="67" rx="6" ry="3.5" fill="#C8954A"/>
+  <ellipse cx="40" cy="39" rx="18" ry="16" fill="#E8C99A"/>
+  <ellipse cx="26" cy="35" rx="8" ry="6" fill="#EDD5A8" opacity="0.85"/>
+  <ellipse cx="54" cy="35" rx="8" ry="6" fill="#EDD5A8" opacity="0.85"/>
+  <path d="M27 31 Q18 23 17 34 Q16 44 26 45 Q29 36 27 31Z" fill="#C8954A"/>
+  <path d="M27 31 Q20 27 20 36 Q20 43 27 43 Q29 36 27 31Z" fill="#D4A96A"/>
+  <path d="M53 31 Q62 23 63 34 Q64 44 54 45 Q51 36 53 31Z" fill="#C8954A"/>
+  <path d="M53 31 Q60 27 60 36 Q60 43 53 43 Q51 36 53 31Z" fill="#D4A96A"/>
+  <circle cx="34" cy="36" r="4.2" fill="#3D2009"/>
+  <circle cx="46" cy="36" r="4.2" fill="#3D2009"/>
+  <circle cx="35.2" cy="34.2" r="1.6" fill="white"/>
+  <circle cx="47.2" cy="34.2" r="1.6" fill="white"/>
+  <ellipse cx="40" cy="43" rx="4" ry="2.5" fill="#7B4F2E"/>
+  <path d="M36 47 Q40 50 44 47" stroke="#7B4F2E" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <rect x="32" y="48" width="16" height="4" rx="2" fill="#FF8FAB"/>
+  <circle cx="40" cy="50" r="2" fill="#FFD700"/>
+  <ellipse cx="40" cy="28" rx="7" ry="5.5" fill="#EDD5A8"/>
+  </svg>`;
+}
+
+/* ─── Build DOM ──────────────────────────────────────── */
+function mkRail(type) {
+  const r = document.createElement('div');
+  r.className = type==='div' ? 'rail div' : 'rail';
+  return r;
+}
+
+function build() {
+  const frame = document.getElementById('frame');
+  frame.innerHTML = '';
+
+  frame.appendChild(mkRail());
+
+  // SINGLE upper row — one unified column per position
+  const upperRow = document.createElement('div');
+  upperRow.className = 'col-row';
+  for (let c=0; c<NC; c++) upperRow.appendChild(mkUpperCol(c));
+  frame.appendChild(upperRow);
+
+  frame.appendChild(mkRail());
+  frame.appendChild(mkRail('div'));
+
+  // Lower row (green)
+  const lowerRow = document.createElement('div');
+  lowerRow.className = 'col-row';
+  for (let c=0; c<NC; c++) lowerRow.appendChild(mkLowerCol(c));
+  frame.appendChild(lowerRow);
+
+  frame.appendChild(mkRail());
+
+  for (let c=0; c<NC; c++) attachDrag(c);
+}
+
+function mkUpperCol(c) {
+  const col = document.createElement('div');
+  col.className = 'col';
+  col.id = `col-u-${c}`;
+  col.style.cssText = `width:${BD}px;height:${UPPER_H}px;`;
+
+  for (let i=0; i<9; i++) {
+    const b = document.createElement('div');
+    const isRed = (i === 4);
+    b.className = isRed ? 'bead red' : 'bead fluffy';
+    b.style.cssText = `width:${BD}px;height:${BD}px;top:${state[c].y[i]}px;transition:none;`;
+    if (!isRed) b.innerHTML = fluffySVG();
+    col.appendChild(b);
+    beadEls[c].upper.push(b);
+  }
+  return col;
+}
+
+function mkLowerCol(c) {
+  const col = document.createElement('div');
+  col.className = 'col';
+  col.id = `col-g-${c}`;
+  col.style.cssText = `width:${BD}px;height:${LOWER_H}px;`;
+  const b = document.createElement('div');
+  b.className = 'bead green';
+  b.style.cssText = `width:${BD}px;height:${BD}px;top:${state[c].greenY}px;transition:none;`;
+  col.appendChild(b);
+  beadEls[c].green = b;
+  return col;
+}
+
+/* ─── Render ─────────────────────────────────────────── */
+const TR_SNAP = 'top 0.2s cubic-bezier(0.22,1.6,0.36,1)';
+
+function renderCol(c, animate) {
+  const s = state[c];
+  const tr = animate ? TR_SNAP : 'none';
+  s.y.forEach((y, i) => {
+    const el = beadEls[c].upper[i];
+    el.style.transition = tr;
+    el.style.top = y + 'px';
+    if (i===4) el.classList.toggle('active', y > restY(4)+2);
+  });
+  beadEls[c].green.style.transition = tr;
+  beadEls[c].green.style.top = s.greenY + 'px';
+  beadEls[c].green.classList.toggle('active', s.greenY < LOWER_H-BD-2);
+}
+
+function renderAll(animate) {
+  for (let c=0; c<NC; c++) renderCol(c, animate);
+}
+
+/* ─── Physics: move bead i, pushing neighbours ───────── */
+function moveBead(c, i, newY) {
+  const y = state[c].y;
+  newY = Math.max(hardMin(i), Math.min(hardMax(i), newY));
+  y[i] = newY;
+  // Push beads above (lower index) upward
+  for (let k=i-1; k>=0; k--) {
+    if (y[k] > y[k+1]-S) y[k] = Math.max(hardMin(k), y[k+1]-S);
+  }
+  // Push beads below (higher index) downward
+  for (let k=i+1; k<9; k++) {
+    if (y[k] < y[k-1]+S) y[k] = Math.min(hardMax(k), y[k-1]+S);
+  }
+}
+
+/* ─── Snap ───────────────────────────────────────────── */
+function snapUpper(c) {
+  const y = state[c].y;
+  // Each bead snaps to nearest multiple of S, clamped
+  for (let i=0; i<9; i++) {
+    y[i] = Math.max(hardMin(i), Math.min(hardMax(i), Math.round(y[i]/S)*S));
+  }
+  // Enforce strict ordering (no overlap)
+  for (let i=1;   i<9; i++) { if (y[i] < y[i-1]+S) y[i] = y[i-1]+S; }
+  for (let i=7; i>=0; i--) { if (y[i] > y[i+1]-S) y[i] = y[i+1]-S; }
+  // Final clamp
+  for (let i=0; i<9; i++) y[i] = Math.max(hardMin(i), Math.min(hardMax(i), y[i]));
+}
+
+function snapGreen(c) {
+  const s = state[c];
+  s.greenY = s.greenY < (LOWER_H-BD)/2 ? 0 : LOWER_H-BD;
+}
+
+/* ─── Clunk sound ────────────────────────────────────── */
+let audioCtx;
+function clunk() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const len = audioCtx.sampleRate*0.055;
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(audioCtx.sampleRate*0.016));
+    const src=audioCtx.createBufferSource(), g=audioCtx.createGain();
+    src.buffer=buf; g.gain.value=0.25;
+    src.connect(g); g.connect(audioCtx.destination); src.start();
+  } catch(e){}
+}
+
+/* ─── Drag ───────────────────────────────────────────── */
+function attachDrag(c) {
+  addDrag(document.getElementById(`col-u-${c}`), c, 'upper');
+  addDrag(document.getElementById(`col-g-${c}`), c, 'green');
+}
+
+function addDrag(el, c, zone) {
+  let startClientY, startY_bead, dragIdx, prevSnapStr;
+
+  function closestBead(localY) {
+    if (zone==='green') return 0;
+    const y = state[c].y;
+    let best=0, bestD=Infinity;
+    for (let i=0;i<9;i++) {
+      const d = Math.abs(y[i]+BD/2 - localY);
+      if (d<bestD) { bestD=d; best=i; }
+    }
+    return best;
+  }
+
+  function snapStr() {
+    if (zone==='upper') return state[c].y.map(v=>Math.round(v/S)).join(',');
+    return state[c].greenY < (LOWER_H-BD)/2 ? '0' : '1';
+  }
+
+  function onStart(e) {
+    e.preventDefault();
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const rect = el.getBoundingClientRect();
+    const localY = clientY - rect.top;
+    startClientY = clientY;
+    dragIdx = closestBead(localY);
+    startY_bead = zone==='upper' ? state[c].y[dragIdx] : state[c].greenY;
+    prevSnapStr = snapStr();
+    if (el.setPointerCapture && e.pointerId!=null) el.setPointerCapture(e.pointerId);
+  }
+
+  function onMove(e) {
+    if (startClientY===undefined) return;
+    e.preventDefault();
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const dy = clientY - startClientY;
+
+    if (zone==='upper') {
+      moveBead(c, dragIdx, startY_bead + dy);
+    } else {
+      state[c].greenY = Math.max(0, Math.min(LOWER_H-BD, startY_bead+dy));
+    }
+    renderCol(c, false);
+
+    const now = snapStr();
+    if (now !== prevSnapStr) { clunk(); prevSnapStr = now; }
+  }
+
+  function onEnd(e) {
+    if (startClientY===undefined) return;
+    startClientY = undefined;
+    if (zone==='upper') snapUpper(c);
+    else snapGreen(c);
+    clunk();
+    renderCol(c, true);
+  }
+
+  el.addEventListener('pointerdown',  onStart, {passive:false});
+  el.addEventListener('pointermove',  onMove,  {passive:false});
+  el.addEventListener('pointerup',    onEnd);
+  el.addEventListener('pointercancel',onEnd);
+  el.addEventListener('touchstart',   onStart, {passive:false});
+  el.addEventListener('touchmove',    onMove,  {passive:false});
+  el.addEventListener('touchend',     onEnd);
+}
+
+/* ─── Reset ──────────────────────────────────────────── */
+function resetAll() {
+  for (let c=0;c<NC;c++) {
+    const s = initState();
+    state[c].y = s.y;
+    state[c].greenY = s.greenY;
+  }
+  renderAll(true);
+}
+
+/* ─── Init ───────────────────────────────────────────── */
+build();
+renderAll(false);
+</script>
+</body>
+</html>
